@@ -26,7 +26,7 @@ jobs:
       - run: >-
           uv run --no-sync pytest -q tests/test_windows_desktop.py tests/test_windows_copilot.py
           tests/test_desktop_workbench.py::test_desktop_service_recovery
-          tests/test_desktop_notifications.py
+          tests/test_desktop_notifications.py tests/test_desktop_attachments.py
           tests/test_server.py::test_shutdown_requires_explicit_confirmation_for_active_work
           tests/test_server.py::test_refused_post_sends_403_before_draining_the_in_flight_body
           tests/test_daemon.py::test_an_idle_background_server_ends_and_says_so

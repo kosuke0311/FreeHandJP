@@ -98,7 +98,7 @@ def test_menu_triggers_toggle_with_real_pointer_and_keyboard_events(client, chro
             click_control(chrome_page, selector)
             chrome_page.wait_for("Boolean(document.querySelector('.pop'))")
             click_control(chrome_page, selector)
-            assert chrome_page.eval("!document.querySelector('.pop')")
+            chrome_page.wait_for("!document.querySelector('.pop')")
             assert chrome_page.eval(f"document.querySelector({json.dumps(selector)}).getAttribute('aria-expanded')") \
                 == "false"
         press_enter(chrome_page)
