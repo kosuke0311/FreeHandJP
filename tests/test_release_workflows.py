@@ -203,7 +203,7 @@ def test_desktop_checks_use_persisted_channel_and_rosetta_architecture():
 def test_linux_desktop_release_builds_and_collects_rpm_alongside_existing_formats():
     package = json.loads((ROOT / "desktop" / "package.json").read_text())
     assert package["build"]["linux"]["target"] == ["AppImage", "deb", "rpm"]
-    assert package["homepage"] == "https://github.com/kosuke0311/FreeHand"
+    assert package["homepage"] == "https://github.com/kosuke0311/FreeHandJP"
     assert package["build"]["linux"]["maintainer"] == "Microsoft Corporation"
     assert package["build"]["publish"] == [{
         "provider": "github", "owner": "microsoft", "repo": "FreeHand", "releaseType": "draft", "channel": "latest",

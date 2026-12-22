@@ -1,7 +1,7 @@
 # Windows フォークに本家の更新を取り込む
 
 このチェックアウトでは `origin` が本家の `microsoft/FreeHand`、`fork` が
-`kosuke0311/FreeHand`。この環境の `main` は `fork/main` を追跡する。未送信のコミットがあるときはローカルの `main` を起点にする。
+`kosuke0311/FreeHandJP`。この環境の `main` は `fork/main` を追跡する。未送信のコミットがあるときはローカルの `main` を起点にする。
 
 ## 1. 更新と競合を確認する
 

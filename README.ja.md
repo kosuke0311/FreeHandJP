@@ -15,7 +15,7 @@ GitHub にログインして上のビルド一覧から成功した実行を開�
 ダウンロードし、ZIP を展開して未署名のインストーラーを実行してください。スタートメニューの **Freehand JP** から起動できます。
 更新は手動です。
 
-[windows-builds]: https://github.com/kosuke0311/FreeHand/actions/workflows/windows-desktop.yml?query=branch%3Amain
+[windows-builds]: https://github.com/kosuke0311/FreeHandJP/actions/workflows/windows-desktop.yml?query=branch%3Amain
 
 以下のプロジェクトページ、ベンチマーク、PyPI パッケージは本家のものです。
 

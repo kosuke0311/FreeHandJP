@@ -60,7 +60,7 @@ async function validateLinuxPackageMetadata() {
       name: "freehand-desktop",
       maintainer: config.author,
       vendor: config.author,
-      url: "https://github.com/kosuke0311/FreeHand",
+      url: "https://github.com/kosuke0311/FreeHandJP",
     });
   }
 }

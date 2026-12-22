@@ -12,7 +12,7 @@ after about eight seconds of inactivity once you close the last window.
 a successful **Windows desktop** run. Download **Freehand-Windows-x64** under **Artifacts**, extract the ZIP and
 run the unsigned installer. Start **Freehand JP** from the Start menu. Updates are manual.
 
-[windows-builds]: https://github.com/kosuke0311/FreeHand/actions/workflows/windows-desktop.yml?query=branch%3Amain
+[windows-builds]: https://github.com/kosuke0311/FreeHandJP/actions/workflows/windows-desktop.yml?query=branch%3Amain
 
 The project links, benchmark results and PyPI package below refer to upstream Freehand.
 

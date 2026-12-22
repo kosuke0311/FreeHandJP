@@ -47,7 +47,7 @@ open session streams and live terminals keep it running. Exit any terminal shell
 An existing service started separately with `freehand web --background` retains its usual ten-minute idle period.
 
 Sign in to GitHub. Download the **Freehand-Windows-x64** artifact from a successful main branch
-[Windows desktop build](https://github.com/kosuke0311/FreeHand/actions/workflows/windows-desktop.yml).
+[Windows desktop build](https://github.com/kosuke0311/FreeHandJP/actions/workflows/windows-desktop.yml).
 Extract the ZIP, run the setup executable, and start **Freehand JP** from the Start menu.
 Install subsequent builds manually. These preview installers are unsigned.
 
