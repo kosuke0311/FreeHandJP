@@ -1,7 +1,7 @@
 # Windows フォークに本家の更新を取り込む
 
 このチェックアウトでは `origin` が本家の `microsoft/FreeHand`、`fork` が
-`kosuke0311/FreeHand`。ローカルの `main` は本家を追跡しているため、作業は `fork/main` から始める。
+`kosuke0311/FreeHand`。この環境の `main` は `fork/main` を追跡する。未送信のコミットがあるときはローカルの `main` を起点にする。
 
 ## 1. 更新と競合を確認する
 
@@ -12,14 +12,14 @@ git status --short --branch
 git remote -v
 git fetch --no-tags origin main
 git fetch --no-tags fork main
-git log --oneline fork/main..origin/main
+git log --oneline main..origin/main
 ```
 
 ログが空なら取り込みは完了している。更新がある場合、次のコマンドで作業ツリーを変更せずに
 マージ結果を確認できる。終了コード 0 は競合なし、1 は競合ありを示す。
 
 ```powershell
-git merge-tree --write-tree --name-only fork/main origin/main
+git merge-tree --write-tree --name-only main origin/main
 ```
 
 ## 2. フォークを起点にマージする
@@ -28,7 +28,7 @@ git merge-tree --write-tree --name-only fork/main origin/main
 
 ```powershell
 $revision = git rev-parse --short origin/main
-git switch --no-track -c "codex/sync-$revision" fork/main
+git switch --no-track -c "codex/sync-$revision" main
 git merge --no-ff --no-commit origin/main
 git diff --name-only --diff-filter=U
 ```
@@ -40,9 +40,9 @@ git diff --name-only --diff-filter=U
 | --- | --- |
 | `copilot_bridge.py` | `windows/copilot.py` が資格情報マネージャーを使い、平文保存を拒否する |
 | `server.py`、`web/workbench.js` | `windows/accounts.py` が現在のログインで提示したアカウントだけを受け付ける |
-| `terminals.py`、`workbench.py` | `windows/terminal.py` の ConPTY と POSIX 端末が `terminal_buffer.py` を共有する |
-| `runtime/agent.py` | `runtime/shellprocess.py` が Git Bash を選び、タイムアウト時に子プロセスも終了する |
-| `runtime/auth.py`、`snapshots.py` | `runtime/filelock.py` で排他制御し、Windows で POSIX 専用 API を呼ばない |
+| `terminals.py`、`workbench.py` | `winpty.py` の ConPTY が Git Bash を起動し、`SHELL` の指定を尊重する |
+| `runtime/agent.py` | `runtime/osutil.py` が Git Bash を選び、タイムアウト時に子プロセスも終了する |
+| `runtime/auth.py`、`snapshots.py` | `runtime/osutil.py` で排他制御し、Windows で POSIX 専用 API を呼ばない |
 | `desktop/bundle_entry.py` | 同梱 CLI の `__copilot__`、`__terminal__`、`__acp_mcp__` の分岐を維持する |
 
 Python のパスは `src/freehand/` からの相対パス。コンテナには `runtime/` だけがコピーされるので、

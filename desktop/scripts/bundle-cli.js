@@ -17,7 +17,7 @@ run("uv", ["run", ...(windows ? ["--extra", "copilot"] : []), "--with", "pyinsta
   "--specpath", "desktop/.pyinstaller", "--collect-all", "freehand", "--collect-all", "anthropic",
   "--collect-all", "prompt_toolkit", "--collect-all", "rich", "--hidden-import", "freehand.terminal_child",
   "--hidden-import", "freehand.__main__",
-  ...(windows ? ["--collect-all", "winpty", "--collect-all", "copilot",
+  ...(windows ? ["--collect-all", "copilot",
     "--additional-hooks-dir", "desktop/scripts/pyinstaller-hooks"] : []),
   "desktop/bundle_entry.py"]);
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "freehand-build-"));

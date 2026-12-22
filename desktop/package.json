@@ -1,17 +1,17 @@
 {
-  "name": "freehand-desktop",
+  "name": "freehand-jp-desktop",
   "productName": "Freehand",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "A local-first AI workbench with a bundled Freehand CLI.",
-  "homepage": "https://github.com/microsoft/FreeHand",
+  "homepage": "https://github.com/kosuke0311/FreeHand",
   "license": "MIT",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "smoke": "electron . --smoke",
+    "smoke": "node scripts/smoke.js",
     "app": "npm run bundle:cli && node scripts/dev-app.js",
-    "dist": "npm run bundle:cli && electron-builder",
+    "dist": "npm run bundle:cli && electron-builder --publish never",
     "bundle:cli": "node scripts/bundle-cli.js",
     "test:build-deps": "node ../tests/desktop_build_dependencies.js",
     "test:updates": "node ../tests/desktop_updates.js && node ../tests/desktop_release_updates.js"
@@ -22,7 +22,7 @@
     "js-yaml": "^4.3.2"
   },
   "build": {
-    "appId": "com.microsoft.freehand",
+    "appId": "io.github.kosuke0311.freehand",
     "files": [
       "main.js",
       "preload.js",
@@ -47,11 +47,6 @@
       "notarize": true,
       "entitlements": "build/entitlements.mac.plist"
     },
-    "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
-      "icon": "build/icon.png",
-      "artifactName": "Freehand-${version}-windows-${arch}-setup.${ext}"
-    },
     "linux": {
       "icon": "build/icon.png",
       "category": "Development",
@@ -61,6 +56,32 @@
         "deb",
         "rpm"
       ]
+    },
+    "deb": {
+      "packageName": "freehand-desktop",
+      "artifactName": "freehand-desktop_${version}_${arch}.${ext}"
+    },
+    "rpm": {
+      "packageName": "freehand-desktop",
+      "artifactName": "freehand-desktop-${version}.${arch}.${ext}"
+    },
+    "win": {
+      "publish": null,
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "Freehand-JP-Beta-${version}-windows-${arch}-setup.${ext}",
+      "shortcutName": "Freehand JP",
+      "uninstallDisplayName": "Freehand JP ${version}",
+      "perMachine": false
     },
     "extraResources": [
       {
@@ -88,6 +109,7 @@
   "author": "Microsoft Corporation",
   "overrides": {
     "minimatch@>=7 <11.0.1": "^11.0.10",
+    "plist@>=3 <5.0.1": "^5.2.2",
     "semver@>=7 <7.8.6": "$semver",
     "tar@<=8.0.1": "^8.0.5"
   },

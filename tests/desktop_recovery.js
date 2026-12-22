@@ -20,8 +20,5 @@ try {
   assert.deepEqual(recovery.read(file), {});
   assert.throws(() => recovery.save(file, { credentials: "forbidden" }));
   assert.equal(mode, 0o600);
-  if (process.platform !== "win32") assert.equal(fs.statSync(file).mode & 0o777, 0o600);
-} finally {
-  fs.writeFileSync = write;
-  fs.rmSync(root, { recursive: true, force: true });
-}
+  if (process.platform !== "win32") assert.equal(fs.statSync(file).mode & 0o777, 0o600);   // no mode bits there
+} finally { fs.rmSync(root, { recursive: true, force: true }); }

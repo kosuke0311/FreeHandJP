@@ -21,6 +21,9 @@ def test_question_is_optional_and_returns_one_answer(tmp_path, provider):
         a = agent(tmp_path, srv, provider)
         assert [tool["name"] for tool in a.tools] == ["bash"]
         a.questions_enabled = True
+        assert [tool["name"] for tool in a.tools] == ["bash", "ask_user"]
+        a._interactive = False
+        assert [tool["name"] for tool in a.tools] == ["bash"]
         accepted = []
 
         def observe(kind, data):

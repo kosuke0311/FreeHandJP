@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from freehand import session
-from freehand.runtime import providers
+from freehand.runtime import osutil, providers
 from freehand.runtime.agent import Agent
 from freehand.runtime.compaction import SummaryRequest
 
@@ -52,7 +52,7 @@ class Suggestions:
 
     def read(self) -> dict[str, Any]:
         try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
+            data = json.loads(osutil.read_text(self.path))
             return data if isinstance(data, dict) else {}
         except (OSError, ValueError):
             return {}
@@ -110,7 +110,7 @@ class Suggestions:
                 if cfg.get("provider") != providers.COPILOT:
                     cfg["max_output_tokens"] = 512
                 (root / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
-                (root / "prompt.md").write_text(PROMPT, encoding="utf-8")
+                (root / "prompt.md").write_text(PROMPT, encoding="utf-8", newline="\n")
                 agent = Agent(root)
                 agent.log_to_stderr = False
                 agent.start()

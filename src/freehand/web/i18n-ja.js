@@ -1,6 +1,22 @@
 // Japanese UI strings use English keys so upstream additions can fall back to English independently.
 window.freehandJapanese = {
   strings: {
+    "View all conversations": "すべての会話を表示",
+    "View all sessions": "すべてのセッションを表示",
+    "View all projects": "すべてのプロジェクトを表示",
+    "All projects": "すべてのプロジェクト",
+    "Back to previous list": "前の一覧に戻る",
+    "Search conversations": "会話を検索",
+    "Today": "今日",
+    "Yesterday": "昨日",
+    "Previous 7 days": "過去7日間",
+    "Earlier": "それ以前",
+    "Recently active": "最近使用した項目",
+    "No matches": "該当なし",
+    "Mark as unread": "未読にする",
+    "All connections": "すべての接続先",
+    "Manage connections": "接続先を管理",
+    "Set by the model": "モデルが設定",
     "Diagram": "図",
     "Rendering diagram…": "図を描画中…",
     "Enlarge diagram": "図を拡大",
@@ -1102,6 +1118,9 @@ window.freehandJapanese = {
     "From your service account.": "サービスのアカウントから取得できます。",
   },
   patterns: [
+    [/^(\d+) sessions?$/, "$1 セッション"],
+    [/^Running: (\d+)$/, "実行中：$1"],
+    [/^Needs review: (\d+)$/, "要確認：$1"],
     [/^(\d+) conversations? working$/, "$1 件の会話を処理中"],
     [/^(\d+) conversations? finished since you last looked$/, "$1 件の会話が完了（未読）"],
     [new RegExp("^Use this branch's configured remote\\? Git credentials and hooks are used\\. "

@@ -27,11 +27,12 @@ These actions use the shared local server API, so they also work in `freehand we
 
 ## Supported platforms
 
-Desktop builds target **macOS (Apple Silicon and Intel)** and **Linux x64**. The release workflow builds on native
-macOS runners and Ubuntu 24.04; Linux packaging produces AppImage, deb and x86_64 RPM files.
+Desktop release builds target **macOS (Apple Silicon and Intel)** and **Linux x64** (AppImage, deb and rpm).
 RPM packages are intended for Fedora users; the build matrix does not test every Linux distribution.
-Linux ARM64 desktop builds are not covered by the release matrix. This fork also builds a native Windows x64 installer.
-The CLI and web interface support macOS and Linux, including Linux under WSL2; WSL2 desktop GUI builds are not a
+**Windows x64 Preview** is available through this fork’s Windows desktop workflow. From a local
+checkout on Windows run `npm ci` and `npm run dist` in `desktop/` to build an unsigned installer for local use.
+Sessions on Windows need [Git for Windows](https://git-scm.com/download/win); see [docs/windows.md](../docs/windows.md).
+The CLI and web interface support macOS, Linux (including under WSL2) and Windows; WSL2 desktop GUI builds are not a
 release target. The published 0.1.1 macOS previews are ad-hoc signed, not Developer ID signed/notarized;
 install them manually. See the update and release requirements below.
 
@@ -45,10 +46,15 @@ the window, a service started by the app exits automatically after about 8 secon
 open session streams and live terminals keep it running. Exit any terminal shells first if you want a full shutdown.
 An existing service started separately with `freehand web --background` retains its usual ten-minute idle period.
 
-Download the **Freehand-Windows-x64** artifact from a successful
+Sign in to GitHub. Download the **Freehand-Windows-x64** artifact from a successful main branch
 [Windows desktop build](https://github.com/kosuke0311/FreeHand/actions/workflows/windows-desktop.yml).
-Extract the ZIP, run the setup executable, and start **Freehand** from the Start menu.
+Extract the ZIP, run the setup executable, and start **Freehand JP** from the Start menu.
 Install subsequent builds manually. These preview installers are unsigned.
+
+Freehand JP has its own installer ID, install directory, shortcut and Electron profile. Earlier fork builds used
+the upstream ID and remain installed separately. Sessions, settings and credentials still use the CLI’s
+`~/.freehand`. Close older builds and let active tasks finish before switching. To isolate the CLI data as well,
+set `FREEHAND_HOME` to a separate private directory before launching.
 
 To connect GitHub Copilot, open **Models → Add connection → GitHub Copilot → Sign in with GitHub**.
 The Windows installer includes the Python SDK. On first use the SDK downloads its pinned native runtime.
@@ -63,7 +69,7 @@ npm.cmd ci
 npm.cmd run dist
 ```
 
-The installer is written to `desktop/dist/Freehand-<version>-windows-x64-setup.exe`.
+The installer is written to `desktop/dist/Freehand-JP-Beta-<version>-windows-x64-setup.exe`.
 Use `npm.cmd start` to run from source or `npm.cmd run smoke` to test startup with a hidden window.
 
 ## Install the RPM on Fedora
@@ -99,7 +105,8 @@ and still running an older build. Reopen or reload the window after UI edits. Au
 go to the shared service, so running turns and terminals keep working. Packaged apps use their bundled UI snapshot;
 Python/backend edits take effect when the service can restart after its running work finishes.
 
-`FREEHAND_DESKTOP_SHOT=/path/to/window.png npm run smoke` also saves a picture of the window.
+`npm run smoke` uses an empty temporary Freehand home and stops its own background service. Set
+`FREEHAND_DESKTOP_SHOT` to a file path to save a picture of the window before quitting.
 
 ## Build the app
 
@@ -120,7 +127,7 @@ install `rpm xz-utils` with apt on Ubuntu, or `rpm-build xz` with dnf on Fedora.
 build tools on its Ubuntu x64 runner.
 
 ```bash
-npm run dist       # dmg and zip on macOS, AppImage, deb and rpm on Linux, in desktop/dist/
+npm run dist       # macOS dmg/zip, Linux AppImage/deb/rpm or Windows x64 NSIS, in desktop/dist/
 ```
 
 `build/icon.png` is the logo's square icon, edge to edge, for Linux and Windows. `build/icon-mac.png` is the same
@@ -161,15 +168,16 @@ npm run app                 # bundle CLI, then unpacked Electron app
 npm run dist                # bundle CLI, then installers
 ```
 
-`bundle:cli` uses PyInstaller and collects only package code/resources, never a user's home or credentials.
+`bundle:cli` (`scripts/bundle-cli.js`, the same on every platform) uses PyInstaller and collects only package
+code/resources, never a user's home or credentials.
 `npm run app` supplies development-only signing flags via `scripts/dev-app.js`. `npm run dist` does not use them:
 release installers keep hardened runtime and notarization enabled. Do not distribute a development build as a release.
 
 ### Release and update channels
 
-The manual **Desktop release** workflow builds native macOS arm64/x64 and Linux artifacts. Signed macOS builds fail
-closed without `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_API_KEY_CONTENT`, `APPLE_API_KEY_ID`, and
-`APPLE_API_ISSUER` secrets. The key is materialized in a restricted temporary file, not printed. The workflow verifies
+The manual **Desktop release** workflow builds native macOS arm64/x64 and Linux artifacts only.
+Signed macOS builds fail closed without `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_API_KEY_CONTENT`,
+`APPLE_API_KEY_ID`, and `APPLE_API_ISSUER` secrets. The key goes into a private file, not logs. The workflow verifies
 code signing and notarization before accepting signed artifacts. `allow_unsigned=true` is an explicit exception for
 **preview** builds only; stable builds cannot use it.
 

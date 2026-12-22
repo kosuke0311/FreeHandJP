@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from freehand import daemon, gitflow, server, session
-from freehand.runtime import filelock, shellprocess
+from freehand import daemon, gitflow, server, session, workbench
+from freehand.runtime import osutil
 from freehand.terminals import Terminal
 from repl_driver import wait_until
 
@@ -96,29 +96,32 @@ def test_refreshing_project_git_status_starts_hidden_processes(tmp_path, monkeyp
 
 @native_windows
 def test_session_lock_can_be_probed_without_releasing_its_owner(tmp_path):
-    path = tmp_path / "session.lock"
+    path = session.session_lock_path(tmp_path)
+    path.parent.mkdir(exist_ok=True, parents=True)
     with path.open("a+") as owner:
-        filelock.acquire(owner)
-        assert filelock.held(path)
-        assert filelock.held(path)
-    assert not filelock.held(path)
+        osutil.lock(owner)
+        assert workbench.locked(tmp_path)
+        assert workbench.locked(tmp_path)
+    assert not workbench.locked(tmp_path)
 
 
 @native_windows
 def test_git_bash_timeout_stops_the_child(tmp_path):
     script = "touch started; (sleep 3; touch leaked) & wait"
-    proc = subprocess.Popen([shellprocess.bash_executable(), "-lc", script], cwd=tmp_path)
+    env = osutil.bash_env(dict(os.environ))
+    proc = osutil.popen(osutil.bash_argv(osutil.find_bash(), script, env), cwd=tmp_path, env=env)
     try:
         wait_until((tmp_path / "started").exists, what="Git Bash in project directory")
     finally:
-        shellprocess.kill_shell(proc)
+        osutil.kill_tree(proc)
     assert proc.wait(timeout=5) != 0
     time.sleep(3.2)
     assert not (tmp_path / "leaked").exists()
 
 
 @native_windows
-def test_integrated_terminal_runs_in_selected_folder_and_reports_exit(tmp_path):
+def test_integrated_terminal_runs_in_selected_folder_and_reports_exit(tmp_path, monkeypatch):
+    monkeypatch.delenv("SHELL", raising=False)
     folder = tmp_path / "work 日本語"
     folder.mkdir()
     term = Terminal(folder, "session")
@@ -128,7 +131,7 @@ def test_integrated_terminal_runs_in_selected_folder_and_reports_exit(tmp_path):
         wait_until(lambda: "42" in term.read()["output"], what="ConPTY command output")
         assert (folder / "result.txt").read_text().strip() == "42"
         term.write("exit 7\r")
-        wait_until(lambda: term.poll() is not None, what="terminal exit")
+        wait_until(lambda: term.process.poll() is not None, what="terminal exit")
         assert term.read()["exit"] == 7
     finally:
         term.close()

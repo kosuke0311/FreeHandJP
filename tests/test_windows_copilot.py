@@ -39,7 +39,11 @@ def test_frozen_adapter_launches_the_bundled_entry_or_explicit_python(monkeypatc
         commands.append(args)
         assert "PYTHONPATH" not in kwargs["env"]
         assert kwargs["env"]["PYTHONUNBUFFERED"] == "1"
-        assert kwargs.get("creationflags", 0) == getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        if sys.platform == "win32":
+            assert kwargs["creationflags"] & subprocess.CREATE_NO_WINDOW
+            assert not kwargs["creationflags"] & subprocess.CREATE_NEW_CONSOLE
+        else:
+            assert kwargs["start_new_session"]
         raise OSError("test launch")
 
     monkeypatch.setattr(subprocess, "Popen", capture)

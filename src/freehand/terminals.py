@@ -10,19 +10,51 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from pathlib import Path
+from typing import Any
 
-from freehand.terminal_buffer import TerminalBuffer
-from freehand.windows.terminal import WindowsTerminal
-
-from freehand.runtime import pylaunch
+from freehand.runtime import osutil, pylaunch
 
 
-class PosixTerminal(TerminalBuffer):
+def windows_shell() -> list[str]:
+    """The shell of a terminal the person opens on Windows: $SHELL when it names a program (Git Bash sets it for what
+    is started from it), else Git Bash, falling back to PowerShell or cmd."""
+    import shutil
+    named = os.environ.get("SHELL")
+    if named and Path(named).is_file():
+        return [named, "--login", "-i"] if Path(named).stem.lower() in ("bash", "zsh", "sh") else [named]
+    bash = osutil.find_bash()
+    if bash:
+        return [bash, "--login", "-i"]
+    for name in ("pwsh", "powershell"):
+        found = shutil.which(name)
+        if found:
+            return [found, "-NoLogo"]
+    return [os.environ.get("COMSPEC") or "cmd.exe"]
+
+
+class Terminal:
     def __init__(self, cwd: Path, owner: str) -> None:
+        if os.name not in ("posix", "nt"):
+            raise ValueError("Integrated terminals require macOS, Linux or Windows.")
+        self.id, self.owner, self.cwd, self.name = uuid.uuid4().hex, owner, str(cwd), ""
+        self.lock = threading.Lock()
+        self.output, self.offset = "", 0
+        self.started = time.time()
+        self.console = os.name == "nt"     # a Windows pseudo console in place of a PTY's file descriptor
+        if self.console:
+            from freehand import winpty
+            try:
+                # Git Bash's login profile otherwise changes directory to the user's home.
+                env = {**os.environ, "TERM": "xterm-256color", "COLORTERM": "truecolor", "CHERE_INVOKING": "1"}
+                self.process: Any = winpty.ConPty(windows_shell(), str(cwd), env, 30, 100)
+            except OSError as exc:
+                raise ValueError(str(exc)) from None
+            threading.Thread(target=self._read, daemon=True, name="freehand-terminal").start()
+            return
         import fcntl
         import termios
-        super().__init__(cwd, owner)
         self.fd, slave = os.openpty()
         try:
             os.set_blocking(self.fd, False)
@@ -44,22 +76,35 @@ class PosixTerminal(TerminalBuffer):
         decoder = codecs.getincrementaldecoder("utf-8")("replace")
         try:
             while True:
-                select.select([self.fd], [], [])
-                try:
-                    data = os.read(self.fd, 16384)
-                except BlockingIOError:
-                    continue
+                if self.console:
+                    data = self.process.read(16384)
+                else:
+                    select.select([self.fd], [], [])
+                    try:
+                        data = os.read(self.fd, 16384)
+                    except BlockingIOError:
+                        continue
                 if not data:
                     break
-                self.append(decoder.decode(data))
+                with self.lock:
+                    self.output += decoder.decode(data)
+                    cut = max(0, len(self.output) - 1_000_000)
+                    self.output = self.output[cut:]
+                    self.offset += cut
         except OSError:
             pass
         finally:
             self.process.wait()
-            os.close(self.fd)
+            if self.console:
+                self.process.dispose()
+            else:
+                os.close(self.fd)
 
-    def poll(self) -> int | None:
-        return self.process.poll()
+    def read(self, after: int = 0) -> dict[str, Any]:
+        with self.lock:
+            return {"id": self.id, "cwd": self.cwd, "owner": self.owner, "started": self.started, "name": self.name,
+                    "output": self.output[max(0, after - self.offset):], "reset": after < self.offset,
+                    "cursor": self.offset + len(self.output), "exit": self.process.poll()}
 
     def write(self, text: str) -> None:
         if self.process.poll() is not None:
@@ -72,13 +117,22 @@ class PosixTerminal(TerminalBuffer):
             if time.monotonic() >= deadline:
                 raise ValueError("Terminal input is blocked; only part of the paste may have been accepted.")
             try:
-                data = data[os.write(self.fd, data):]
+                if self.console:
+                    count = self.process.write(data)
+                    if not count:
+                        time.sleep(0.01)
+                else:
+                    count = os.write(self.fd, data)
+                data = data[count:]
             except BlockingIOError:
                 select.select([], [self.fd], [], 0.1)
             except OSError:
                 raise ValueError("This terminal has closed.") from None
 
     def resize(self, rows: int, cols: int) -> None:
+        if self.console:
+            self.process.resize(rows, cols)
+            return
         import fcntl
         import termios
         if self.process.poll() is None:
@@ -89,6 +143,12 @@ class PosixTerminal(TerminalBuffer):
     def close(self) -> None:
         if self.process.poll() is not None:
             return
+        if self.console:
+            try:
+                self.process.close()
+            except subprocess.TimeoutExpired:
+                pass
+            return
         try:
             os.killpg(self.process.pid, signal.SIGHUP)
             self.process.wait(timeout=2)
@@ -97,6 +157,3 @@ class PosixTerminal(TerminalBuffer):
             self.process.wait(timeout=2)
         except ProcessLookupError:
             pass
-
-
-Terminal = WindowsTerminal if os.name == "nt" else PosixTerminal

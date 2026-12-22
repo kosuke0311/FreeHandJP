@@ -22,6 +22,9 @@ def test_language_picker_persists_and_switches_in_place(page):
     appearance(page)
     choose(page, "ja", "言語")
     assert page.eval("document.documentElement.lang") == "ja"
+    assert page.eval("freehandTranslate('View all conversations')") == "すべての会話を表示"
+    assert page.eval("freehandTranslate('Mark as unread')") == "未読にする"
+    assert page.eval("freehandTranslate('Needs review: 2')") == "要確認：2"
     assert page.eval("document.querySelector('#settings span').textContent") == "設定"
     assert page.eval("document.querySelector('#dialog .page-head').textContent.includes('外観')")
     assert page.eval("document.querySelector('#dialog .pane').textContent.includes('ダーク')")

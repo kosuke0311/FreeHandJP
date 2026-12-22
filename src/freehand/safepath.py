@@ -16,14 +16,6 @@ def _is_link(info: os.stat_result) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_reparse_tag", 0))
 
 
-def is_link(path: Path) -> bool:
-    """Path.is_symlink() alone misses Windows directory junctions."""
-    try:
-        return _is_link(path.lstat())
-    except (FileNotFoundError, NotADirectoryError):
-        return False
-
-
 def check_within(root: Path, path: Path, *, allow_root: bool = False) -> Path:
     """*path* when it lies under *root* through real directories only (neither *root* nor any folder between them is a
     link). The last name itself may be anything; it is not followed. Raises OutsideRoot otherwise."""
@@ -93,7 +85,8 @@ def remove(root: Path, path: Path) -> None:
     except FileNotFoundError:
         return
     if stat.S_ISDIR(info.st_mode) and _is_link(info):
-        os.rmdir(path)  # A Windows junction is a directory entry, never a tree to walk.
+        # A Windows junction is a directory entry, not a file symlink. Remove only the junction itself.
+        os.rmdir(path)
     elif stat.S_ISDIR(info.st_mode):
         # POSIX: an fd-based walk that never follows a link. Windows: rmtree removes junctions and links without
         # descending into them (Python 3.8+).

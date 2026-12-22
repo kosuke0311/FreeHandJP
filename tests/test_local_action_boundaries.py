@@ -2,7 +2,6 @@
 chose: a repository's own config, a project's files and links in a folder cannot widen any of them."""
 from __future__ import annotations
 
-import argparse
 import os
 import subprocess
 import sys
@@ -11,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from freehand import gitflow, safepath, workbench
-from freehand.runtime import pylaunch
+from freehand.runtime import osutil, pylaunch
 from freehand.snapshots import SnapshotError, Snapshots
 from freehand.workbench import WorkbenchError
 
@@ -59,9 +58,10 @@ def test_helper_command_does_not_import_a_project_module_of_the_same_name(tmp_pa
     assert not marker.exists()
 
 
-def test_child_env_drops_relative_pythonpath_entries():
-    env = pylaunch.child_env({"PYTHONPATH": os.pathsep.join([".", "lib", "/opt/trusted", ""]), "X": "1"})
-    assert env["PYTHONPATH"] == "/opt/trusted" and env["X"] == "1"
+def test_child_env_drops_relative_pythonpath_entries(tmp_path):
+    trusted = str(tmp_path.resolve())
+    env = pylaunch.child_env({"PYTHONPATH": os.pathsep.join([".", "lib", trusted, ""]), "X": "1"})
+    assert env["PYTHONPATH"] == trusted and env["X"] == "1"
     assert "PYTHONPATH" not in pylaunch.child_env({"PYTHONPATH": "."})
 
 
@@ -73,21 +73,20 @@ def hostile(cwd: Path, tmp_path: Path) -> Path:
     (cwd / ".gitattributes").write_text("*.txt filter=evil diff=evil\n")
     git(cwd, "add", ".gitattributes")
     git(cwd, "commit", "-q", "-m", "attributes")
-    tool = marker_script(tmp_path / "tool.sh", marker).as_posix()
-    git(cwd, "config", "filter.evil.clean", str(tool))
-    git(cwd, "config", "filter.evil.process", str(tool))
+    tool = marker_script(tmp_path / "tool.sh", marker)
+    git(cwd, "config", "filter.evil.clean", tool.as_posix())
+    git(cwd, "config", "filter.evil.process", tool.as_posix())
     git(cwd, "config", "filter.evil.required", "true")
-    git(cwd, "config", "diff.evil.textconv", str(tool))
+    git(cwd, "config", "diff.evil.textconv", tool.as_posix())
     git(cwd, "config", "log.showSignature", "true")
-    git(cwd, "config", "gpg.program", str(tool))
-    git(cwd, "config", "core.fsmonitor", str(tool))
+    git(cwd, "config", "gpg.program", tool.as_posix())
+    git(cwd, "config", "core.fsmonitor", tool.as_posix())
     hook = cwd / ".git" / "hooks" / "post-index-change"
     marker_script(hook, marker)
     # a signed-looking commit, so that log.showSignature would have something to verify
     tree, parent = git(cwd, "rev-parse", "HEAD^{tree}").strip(), git(cwd, "rev-parse", "HEAD").strip()
     body = (f"tree {tree}\nparent {parent}\nauthor T <t@t> 1700000000 +0000\ncommitter T <t@t> 1700000000 +0000\n"
             "gpgsig -----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----\n\nsigned\n")
-    # Git objects use LF even when the console translates newlines to CRLF.
     commit = subprocess.run(["git", "hash-object", "-t", "commit", "-w", "--stdin"], cwd=cwd, input=body.encode(),
                             capture_output=True, check=True).stdout.decode().strip()
     git(cwd, "update-ref", "refs/heads/main", commit)
@@ -245,8 +244,8 @@ def test_gc_does_not_follow_a_link_out_of_the_home(tmp_path, isolated_home, caps
     directory_link(snaps / "linked", outside)
     (outside / "workdir").write_text(str(tmp_path / "gone") + "\n")
     os.utime(outside, (1, 1))
-    assert cli.cmd_gc(argparse.Namespace(days=0, dry_run=False)) == 0
-    assert safepath.is_link(snaps / "linked")
+    assert cli.main(["gc", "--days", "0"]) == 0
+    assert osutil.is_link(snaps / "linked")
     assert (outside / "outputs" / "keep.txt").read_text() == "keep" and (outside / "workdir").exists()
     assert "skipped" in capsys.readouterr().out
 
@@ -312,3 +311,19 @@ def test_undo_and_rewind_still_restore_ordinary_files(tmp_path):
     assert last["commit"] == commit
     assert (work / "sub" / "victim.txt").read_text() == "inside v1\n" and not (work / "sub" / "added.txt").exists()
     assert (outside / "victim.txt").read_text() == "outside data\n"
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='requires Windows directory junctions')
+def test_junctions_behave_like_directory_links_during_undo_and_cleanup(tmp_path):
+    snaps, work, outside, _ = turn(tmp_path)
+    junction = work / 'linked folder'
+    subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J', str(junction), str(outside)], check=True)
+    try:
+        assert osutil.is_link(junction)
+        with pytest.raises(SnapshotError, match='No files were changed'):
+            snaps._check_restore([('A', 'linked folder/victim.txt')])
+        safepath.remove(work, junction)
+        assert not junction.exists() and (outside / 'victim.txt').read_text() == 'outside data\n'
+    finally:
+        if junction.exists():
+            junction.rmdir()
