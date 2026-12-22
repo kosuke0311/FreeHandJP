@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Security vulnerability
-    url: https://aka.ms/SECURITY.md
-    about: Do not report security problems in public issues.
+  - name: Freehand JP の脆弱性を非公開で報告 / Report a vulnerability privately
+    url: https://github.com/kosuke0311/FreeHandJP/security/advisories/new
+    about: セキュリティの問題は公開 Issue に書かず、こちらから報告してください。

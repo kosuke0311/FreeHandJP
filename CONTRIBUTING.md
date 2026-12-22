@@ -1,16 +1,11 @@
-# Contributing
+# Contributing to Freehand JP
 
-This project welcomes contributions and suggestions. Most contributions require you to agree to a Contributor License
-Agreement (CLA) declaring that you have the right to, and actually do, grant us the rights to use your contribution.
-For details, visit https://cla.opensource.microsoft.com.
+日本語の報告・提案も歓迎します。[Issues](https://github.com/kosuke0311/FreeHandJP/issues/new/choose)
+でテンプレートを選択してください。脆弱性は [SECURITY.md](SECURITY.md) の手順で非公開で報告してください。
 
-When you submit a pull request, a CLA bot will automatically determine whether you need to provide a CLA and decorate
-the PR appropriately (e.g., status check, comment). Simply follow the instructions provided by the bot. You will only
-need to do this once across all repos using our CLA.
-
-This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
-For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or contact
-[opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
+Target `kosuke0311/FreeHandJP:main` for changes to this unofficial fork. Follow the
+[code of conduct](CODE_OF_CONDUCT.md). For contributions directly to Microsoft Freehand, see the
+[upstream contribution guide](https://github.com/microsoft/FreeHand/blob/main/CONTRIBUTING.md).
 
 ## Before you write code
 
@@ -79,4 +74,4 @@ Security problems are not reported in issues: see [SECURITY.md](SECURITY.md).
 
 ## Releases
 
-See [the release checklist](docs/releasing.md) for mandatory checks, desktop dependency overrides and platform targets.
+See the [Windows release checklist](docs/releasing.md) and [fork changelog](CHANGELOG-FORK.md).

@@ -1,17 +1,11 @@
-<!-- BEGIN MICROSOFT SECURITY.MD V1.0.0 BLOCK -->
+# Freehand JP security
 
-## Security
+脆弱性は公開 Issue に書かず、[非公開の報告フォーム](https://github.com/kosuke0311/FreeHandJP/security/advisories/new)
+からお知らせください。パスワード、トークン、会話内容は削除してください。
 
-Microsoft takes the security of our software products and services seriously, which
-includes all source code repositories in our GitHub organizations.
-
-**Please do not report security vulnerabilities through public GitHub issues.**
-
-For security reporting information, locations, contact information, and policies,
-please review the latest guidance for Microsoft repositories at
-[https://aka.ms/SECURITY.md](https://aka.ms/SECURITY.md).
-
-<!-- END MICROSOFT SECURITY.MD BLOCK -->
+Report Freehand JP vulnerabilities [privately to the fork maintainer](https://github.com/kosuke0311/FreeHandJP/security/advisories/new).
+Include the fork tag or commit, OS, steps to reproduce and impact. Redact credentials and private data.
+For problems that also affect upstream Freehand, follow [Microsoft's reporting instructions](https://aka.ms/SECURITY.md).
 
 ## What counts as a vulnerability in Freehand
 

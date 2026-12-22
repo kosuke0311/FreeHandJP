@@ -29,11 +29,19 @@ def job(source, name):
 def test_publishers_require_the_shared_checks_on_the_release_ref(workflow, publisher):
     source = (WORKFLOWS / workflow).read_text()
     checks = job(source, "checks")
-    assert checks.strip() == "uses: ./.github/workflows/ci.yml"
+    assert checks.strip().splitlines() == [
+        "if: github.repository == 'microsoft/FreeHand'",
+        "    uses: ./.github/workflows/ci.yml",
+    ]
     publishing = job(source, publisher)
     assert "    needs: checks\n" in publishing
     assert not re.search(r"^    (if|continue-on-error):", publishing, re.MULTILINE)
     assert "ref:" not in source
+
+
+def test_only_upstream_runs_live_provider_smoke():
+    source = (WORKFLOWS / "nightly-live.yml").read_text()
+    assert job(source, "smoke").strip().startswith("if: github.repository == 'microsoft/FreeHand'\n")
 
 
 def test_shared_checks_cover_supported_platforms_browser_runtime_install_and_dependencies():

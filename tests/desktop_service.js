@@ -45,9 +45,41 @@ function harness(first, platform = "darwin", env = {}) {
       this.url = page.href;
       this.webContents.emit("did-finish-load");
     }
-    show() {}
+    show() { this.visible = true; }
+    hide() { this.visible = this.focused = false; }
+    isMinimized() { return this.minimized; }
+    restore() { this.minimized = false; }
+    focus() { this.focused = true; }
+    isFullScreen() { return false; }
+    getNormalBounds() { return {}; }
     isDestroyed() { return false; }
   }
+  class FakeTray extends EventEmitter {
+    constructor() {
+      super();
+      if (h.noTray) throw new Error("No notification area");
+      h.tray = this;
+    }
+    setToolTip(text) { this.tooltip = text; }
+    setContextMenu(menu) { this.menu = menu; }
+    destroy() { this.destroyed = true; }
+  }
+  h.closeWindow = () => {
+    let prevented = false;
+    h.window.emit("close", { preventDefault() { prevented = true; } });
+    if (!prevented) h.close();
+    return prevented;
+  };
+  h.app = Object.assign(new EventEmitter(), {
+    isPackaged: true, getPath: () => "/unused", requestSingleInstanceLock: () => true,
+    getLocale: () => "ja-JP", whenReady: () => new Promise(() => {}), // launch explicitly
+    setAppUserModelId(id) { h.appId = id; }, setPath(key, value) { h[key] = value; },
+    quit() {
+      let prevented = false;
+      this.emit("before-quit", { preventDefault() { prevented = true; } });
+      if (!prevented && !h.closeWindow()) h.exited = true;
+    },
+  });
   const context = vm.createContext({
     __dirname: root, URL, AbortSignal, process: { env: { FREEHAND_BIN: "/fake/freehand", ...env }, platform },
     setTimeout() { return 1; }, clearTimeout() {},
@@ -60,15 +92,22 @@ function harness(first, platform = "darwin", env = {}) {
         if (h.health instanceof Error) throw h.health;
         return { ok: !h.unavailable, json: async () => h.health };
       }
-      assert.equal(route, "/api/workbench/state", "automatic replacement must use ensure, not force a shutdown");
+      if (route === "/api/shutdown") {
+        const body = JSON.parse(options.body);
+        h.events.push(body.stop_active ? "stop" : "shutdown");
+        const busy = h.health.busy && !body.stop_active;
+        return { ok: !busy, status: busy ? 409 : 200, json: async () => ({}) };
+      }
+      assert.equal(route, "/api/workbench/state");
       h.events.push("replay");
       h.saved = JSON.parse(options.body).changes;
       return { ok: true, json: async () => ({}) };
     },
     require(name) {
       if (name === "electron") return {
-        app: { isPackaged: true, getPath: () => "/unused", requestSingleInstanceLock: () => false, quit() {},
-          setAppUserModelId(id) { h.appId = id; }, setPath(key, value) { h[key] = value; } },
+        app: h.app, Tray: FakeTray, Menu: { buildFromTemplate: items => items },
+        nativeImage: { createFromPath: () => ({ isEmpty: () => false, resize: () => ({}) }) },
+        dialog: { async showMessageBox(options) { h.dialog = options; return { response: h.answer }; } },
         BrowserWindow: FakeWindow, ipcMain: { on() {}, handle() {} },
       };
       if (name === "node:fs") return { readFileSync(file) {
@@ -122,6 +161,57 @@ function harness(first, platform = "darwin", env = {}) {
 }
 
 async function check() {
+  {
+    const h = harness({ url: NEW, reused: false }, "win32");
+    await h.launch();
+    assert.equal(h.tray.tooltip, "Freehand JP");
+    assert.equal(h.tray.menu[2].label, "終了");
+    for (const open of [() => h.tray.emit("click"), h.tray.menu[0].click, () => h.app.emit("second-instance")]) {
+      assert.ok(h.closeWindow());
+      assert.equal(h.window.visible, false);
+      await h.tick();
+      h.window.minimized = true;
+      open();
+      assert.ok(h.window.visible && h.window.focused && !h.window.minimized);
+    }
+    assert.equal(h.pings, 3);
+    assert.equal(h.loads.length, 1);
+    h.closeWindow();
+    h.health.busy = false;
+    h.tray.menu[2].click();
+    await settle();
+    assert.deepEqual(h.events.slice(-5), ["keep", "save", "flush", "flushed", "shutdown"]);
+    assert.ok(h.exited && h.tray.destroyed);
+    await h.tick();
+    assert.equal(h.pings, 3);
+  }
+  {
+    const h = harness({ url: NEW, reused: false }, "win32");
+    await h.launch();
+    h.answer = 0;
+    h.app.quit();
+    await settle();
+    assert.equal(h.dialog.defaultId, 0);
+    assert.ok(!h.exited && !h.tray.destroyed && !h.events.includes("stop"));
+    h.answer = 1;
+    h.app.quit();
+    await settle();
+    assert.ok(h.exited);
+    assert.deepEqual(h.events.slice(-2), ["shutdown", "stop"]);
+  }
+  {
+    const h = harness({ url: NEW, reused: true }, "win32");
+    await h.launch();
+    h.app.quit();
+    await settle();
+    assert.ok(h.exited && !h.events.includes("shutdown"), "leave a separately started server running");
+  }
+  for (const platform of ["darwin", "linux", "win32"]) {
+    const h = harness({ url: NEW }, platform);
+    h.noTray = platform === "win32";
+    await h.launch();
+    assert.ok(!h.tray && !h.closeWindow(), "no hidden window without a tray");
+  }
   {
     const h = harness({ url: NEW }, "win32");
     await h.launch();

@@ -1,7 +1,7 @@
 """The browser interface's server kept running in the background, for the desktop app.
 
-Quitting the app (or closing its window) leaves the server, and every turn running in it, going; opening the app
-again finds the server through ~/.freehand/web.json and shows the same page. The server ends by itself once nothing
+The desktop can reconnect through ~/.freehand/web.json. Windows keeps the window in the tray and can shut down
+its own service on explicit quit, with confirmation for active work. The server ends by itself once nothing
 has run in it and no page has been open for IDLE_S. A server of an older build is replaced when it is idle, and
 kept (and used) while it is working, so an update never cuts a running turn.
 """
@@ -22,7 +22,7 @@ from typing import Any
 
 from freehand.runtime import auth, osutil, pylaunch
 
-# The Windows app requests a shorter grace period and keeps the service alive while its window is open.
+# The Windows app requests a shorter grace period and keeps the service alive even when hidden.
 IDLE_S = float(os.environ.get("FREEHAND_WEB_IDLE_S") or 600)
 START_TIMEOUT_S = 45.0
 

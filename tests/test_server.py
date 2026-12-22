@@ -79,6 +79,20 @@ def client(tmp_path):
     c.close()
 
 
+@pytest.mark.parametrize("active", ["turn", "terminal"])
+def test_shutdown_requires_explicit_confirmation_for_active_work(client, monkeypatch, active):
+    stopped = threading.Event()
+    client.hub.on_shutdown = stopped.set
+    monkeypatch.setattr(client.hub, "busy", lambda: active == "turn")
+    monkeypatch.setattr(client.hub.workbench, "terminals_running", lambda: active == "terminal")
+    for body in ({}, {"stop_active": "false"}, {"stop_active": 1}):
+        assert client.request("/api/shutdown", body)[0] == 409
+    assert client.request("/api/shutdown", {"stop_active": True}, token=False)[0] == 403
+    assert not stopped.is_set()
+    assert client.request("/api/shutdown", {"stop_active": True}) == (200, {"ok": True})
+    assert stopped.is_set()
+
+
 @pytest.fixture()
 def project(tmp_path):
     """A folder of its own to work in, so what a turn changes is only what the test made it change."""

@@ -6,8 +6,8 @@ development checkout prefers its own `.venv` CLI, then an installed `freehand`. 
 is none) and shows its page. Sessions, settings and credentials are the ones the terminal uses (`~/.freehand`), so
 a session started in one can be continued in the other.
 
-The server outlives the app: quitting the app, or closing its window, leaves running turns running, and opening it
-again shows them where they are. It is found through `~/.freehand/web.json` (address and token, readable by your
+The server can outlive the app. See [Windows x64](#windows-x64) for the tray and explicit quit behavior.
+It is found through `~/.freehand/web.json` (address and token, readable by your
 account only), ends by itself after an idle period with nothing running and no window open, and is replaced by the
 next start when Freehand was updated, unless something is running in it.
 
@@ -41,14 +41,17 @@ install them manually. See the update and release requirements below.
 Use Windows 10 (1809 or later) or Windows 11 with Git for Windows installed and `git.exe` on PATH.
 Electron and the bundled Python service run directly on Windows. Commands and the integrated terminal use Git Bash.
 
-The Windows app keeps its local service alive while the window is open, including when minimized. After closing
-the window, a service started by the app exits automatically after about 8 seconds of inactivity. Running tasks,
-open session streams and live terminals keep it running. Exit any terminal shells first if you want a full shutdown.
-An existing service started separately with `freehand web --background` retains its usual ten-minute idle period.
+**×** hides the window and keeps its local service running. Click **Freehand JP** in the taskbar notification
+area (check hidden icons), or launch it again to reopen the same window. Right-click the icon and choose
+**Quit** (終了) before updating or uninstalling. This stops the service started by the app, asking first if
+tasks or terminals are active. A separately started service keeps its own lifetime. If the tray is unavailable,
+the window closes normally and an app-started service expires after about eight idle seconds.
 
-Sign in to GitHub. Download the **Freehand-Windows-x64** artifact from a successful main branch
+Download the setup executable from [Freehand JP releases](https://github.com/kosuke0311/FreeHandJP/releases)
+when available. Compare `Get-FileHash -Algorithm SHA256 .\<installer>.exe` with the accompanying `.sha256` file.
+For unpublished builds, sign in to GitHub and download **Freehand-Windows-x64** from a successful main branch
 [Windows desktop build](https://github.com/kosuke0311/FreeHandJP/actions/workflows/windows-desktop.yml).
-Extract the ZIP, run the setup executable, and start **Freehand JP** from the Start menu.
+Extract the ZIP if needed, run the setup executable, and start **Freehand JP** from the Start menu.
 Install subsequent builds manually. These preview installers are unsigned.
 
 Freehand JP has its own installer ID, install directory, shortcut and Electron profile. Earlier fork builds used

@@ -885,7 +885,8 @@ class Handler(BaseHTTPRequestHandler):
                 if remaining <= 0:
                     break
                 self.connection.settimeout(remaining)
-                if not self.connection.recv(8192):
+                # Include bytes already buffered by the HTTP parser before waiting for peer EOF.
+                if not self.rfile.read1(8192):
                     break
         except OSError:
             pass
@@ -1223,7 +1224,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed(changing=True):
             self.close_connection = True
             self.json({"error": "This request did not come from Freehand's own page.", "code": "forbidden"}, 403)
-            self._discard_refused_body()
+            if os.name != "nt":  # _finish_windows_reply already drained the buffered request on Windows
+                self._discard_refused_body()
             return
         try:
             self.json(self.post([p for p in urllib.parse.urlsplit(self.path).path.split("/") if p], self.body()))
@@ -1254,7 +1256,8 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "shutdown"]:             # a background server being replaced by a newer build
             if hub.on_shutdown is None:
                 raise ApiError(404, "Not found.")
-            if hub.busy():
+            # Automatic replacements must leave active work alone. Explicit desktop quit asks for confirmation.
+            if data.get("stop_active") is not True and (hub.busy() or hub.workbench.terminals_running()):
                 raise ApiError(409, "Something is running here.")
             hub.on_shutdown()
             return {"ok": True}

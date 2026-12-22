@@ -2,18 +2,18 @@
 
 [Microsoft Freehand](https://github.com/microsoft/FreeHand) をベースにした**非公式フォーク**です。
 
-[Windows x64 版のビルド一覧][windows-builds] · [インストール手順](desktop/README.md#windows-x64) · [English](README.md)
+[Windows 版のリリース](https://github.com/kosuke0311/FreeHandJP/releases) · [変更履歴](CHANGELOG-FORK.md) · [問い合わせ](SUPPORT.md) · [English](README.md)
 
 - Web 版とデスクトップ版で、日本語のメニューや設定画面を使えます。
 - 回答や Markdown 内の Mermaid 図をオフラインで表示し、SVG・PNG で保存できます。
 - モデルからの質問（`ask_user`）に、選択肢または自由入力で回答できます。
 - Windows 版は GitHub Copilot 連携を同梱し、サインイン情報を Windows 資格情報マネージャーに保存します。
-- 最後のウィンドウを閉じ、実行中の作業がなくなると、約8秒でバックグラウンドサービスが終了します。
+- Windows では **×** でウィンドウを閉じても常駐します。タスクバーの通知領域にある **Freehand JP** をクリックすると再表示し、右クリック → **終了** で完全に終了します。アイコンが見えない場合は **∧** を開いてください。
 
 **Windows 10/11 x64 で使うには** [Git for Windows](https://git-scm.com/download/win) をインストールし、
-GitHub にログインして上のビルド一覧から成功した実行を開きます。**Artifacts** の **Freehand-Windows-x64** を
-ダウンロードし、ZIP を展開して未署名のインストーラーを実行してください。スタートメニューの **Freehand JP** から起動できます。
-更新は手動です。
+[Releases](https://github.com/kosuke0311/FreeHandJP/releases) の公開版から未署名のセットアップ用 exe を入手してください。
+公開前のビルドは GitHub にログインし、[ビルド一覧][windows-builds] の成功した実行から **Artifacts → Freehand-Windows-x64** をダウンロードして ZIP を展開します。
+インストール後はスタートメニューの **Freehand JP** から起動できます。[更新は手動です](desktop/README.md#windows-x64)。
 
 [windows-builds]: https://github.com/kosuke0311/FreeHandJP/actions/workflows/windows-desktop.yml?query=branch%3Amain
 

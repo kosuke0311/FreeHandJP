@@ -32,7 +32,7 @@ def test_language_picker_persists_and_switches_in_place(page):
     assert page.eval("document.querySelector('.term-input').getAttribute('aria-label')") == "ターミナル入力"
     assert page.eval("freehandStorage.flush()")
     page.call("Page.reload")
-    page.wait_for("document.documentElement.lang === 'ja' && Boolean(window.freehandWorkbench)")
+    page.wait_for("document.documentElement?.lang === 'ja' && Boolean(window.freehandWorkbench)")
     appearance(page)
     assert page.eval(f"{LANGUAGE}.value") == "ja"
     choose(page, "zh", "语言")

@@ -50,6 +50,7 @@ const screen = {
 
 const app = {
   isPackaged: true, getPath: () => "/unused",
+  setAppUserModelId() {}, setPath() {}, getLocale: () => "en",
   requestSingleInstanceLock: () => false, quit() {},
   ...(platform === "darwin" ? { dock: { setBadge: (value) => badges.push(value) } } : {}),
 };

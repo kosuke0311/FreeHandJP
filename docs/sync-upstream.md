@@ -1,7 +1,8 @@
 # Windows フォークに本家の更新を取り込む
 
 このチェックアウトでは `origin` が本家の `microsoft/FreeHand`、`fork` が
-`kosuke0311/FreeHandJP`。この環境の `main` は `fork/main` を追跡する。未送信のコミットがあるときはローカルの `main` を起点にする。
+`kosuke0311/FreeHandJP`。ローカルの `main` は `fork/main` を追跡する。本家の更新元は `origin/main`。
+フォークを新規に clone した環境では通常 `origin` がフォークになる。以下の例はリモート名を実際の設定に読み替えて使う。
 
 ## 1. 更新と競合を確認する
 
@@ -12,6 +13,16 @@ git status --short --branch
 git remote -v
 git fetch --no-tags origin main
 git fetch --no-tags fork main
+git branch -vv
+git rev-list --left-right --count main...fork/main
+```
+
+`main` の追跡先が違う場合は、リモート URL を確認してから `git branch --set-upstream-to=fork/main main` で直す。
+左の数は未送信、右は未取り込みのコミット数。右だけが正なら作業ツリーが空の状態で `git switch main`、
+`git merge --ff-only fork/main` の順に実行する。左だけが正なら未送信分を確認してローカルの `main` から始める。
+両方が正なら先にフォーク内の分岐を解消し、履歴を上書きしない。
+
+```powershell
 git log --oneline main..origin/main
 ```
 
@@ -44,6 +55,8 @@ git diff --name-only --diff-filter=U
 | `runtime/agent.py` | `runtime/osutil.py` が Git Bash を選び、タイムアウト時に子プロセスも終了する |
 | `runtime/auth.py`、`snapshots.py` | `runtime/osutil.py` で排他制御し、Windows で POSIX 専用 API を呼ばない |
 | `desktop/bundle_entry.py` | 同梱 CLI の `__copilot__`、`__terminal__`、`__acp_mcp__` の分岐を維持する |
+| `desktop/main.js`、`server.py` | Windows の常駐・再表示・停止確認と既存サービスの保護を維持する |
+| `.github/workflows/` | Windows ビルドと CI を残し、本家用の公開処理と夜間 API テストの実行条件を確認する |
 
 Python のパスは `src/freehand/` からの相対パス。コンテナには `runtime/` だけがコピーされるので、
 そこから `windows/` や SDK を直接インポートしない。SDK や ConPTY が必要な処理はプロセス境界の外に置く。
@@ -58,7 +71,7 @@ git diff --cached --stat origin/main
 git diff --cached --check origin/main
 uv sync --locked --extra dev --python 3.12
 uv run --no-sync pyflakes src tests .github/scripts
-uv run --no-sync pytest -q tests/test_windows_desktop.py tests/test_windows_copilot.py
+uv run --no-sync pytest -q tests/test_windows_desktop.py tests/test_windows_copilot.py tests/test_desktop_workbench.py tests/test_release_workflows.py
 ```
 
 変更箇所に応じて [AGENTS.md](../AGENTS.md) の追加チェックと
@@ -74,3 +87,6 @@ git merge-base --is-ancestor fork/main HEAD
 両方の終了コードが 0 なら、両方の履歴が残っている。push の依頼がある場合に限り、
 `git push fork HEAD:refs/heads/main` で反映する。拒否された場合は `fork/main` を再取得し、
 追加された変更を確認してから再度マージと検証を行う。
+
+push 成功後は `git fetch --no-tags fork main`、`git switch main`、`git merge --ff-only fork/main` の順で
+ローカルの `main` を追いつかせ、`git status --short --branch` で `main...fork/main` と差分なしを確認する。

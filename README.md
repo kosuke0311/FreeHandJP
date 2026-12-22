@@ -2,15 +2,16 @@
 
 **Unofficial fork of [Microsoft Freehand](https://github.com/microsoft/FreeHand).** [日本語](README.ja.md)
 
-[Windows x64 builds][windows-builds] · [Installation guide](desktop/README.md#windows-x64)
+[Windows releases](https://github.com/kosuke0311/FreeHandJP/releases) · [Fork changelog](CHANGELOG-FORK.md) · [Installation guide](desktop/README.md#windows-x64) · [Support](SUPPORT.md)
 
 This fork adds a Japanese web and desktop interface, offline Mermaid diagrams, and interactive `ask_user` questions.
-The Windows installer bundles GitHub Copilot support with Windows Credential Manager. The background service exits
-after about eight seconds of inactivity once you close the last window.
+The Windows installer bundles GitHub Copilot support with Windows Credential Manager. Closing the window keeps
+Freehand JP running in the notification area. Click its icon to reopen or right-click and choose **Quit** to exit.
 
-**Windows 10/11 x64** — Install [Git for Windows](https://git-scm.com/download/win), sign in to GitHub and open
-a successful **Windows desktop** run. Download **Freehand-Windows-x64** under **Artifacts**, extract the ZIP and
-run the unsigned installer. Start **Freehand JP** from the Start menu. Updates are manual.
+**Windows 10/11 x64** — Install [Git for Windows](https://git-scm.com/download/win) and run the unsigned installer
+from [Releases](https://github.com/kosuke0311/FreeHandJP/releases) when available. For unpublished builds, sign in
+to GitHub and extract **Artifacts → Freehand-Windows-x64** from a successful [Windows desktop run][windows-builds].
+Start **Freehand JP** from the Start menu. Updates are manual.
 
 [windows-builds]: https://github.com/kosuke0311/FreeHandJP/actions/workflows/windows-desktop.yml?query=branch%3Amain
 

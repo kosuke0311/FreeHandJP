@@ -2,10 +2,10 @@
 //
 // The shell has no agent logic. It asks the bundled (or development) CLI for the browser interface's server running
 // in the background (`freehand web --background`, which starts one when there is none), and shows its page. The
-// server outlives the app: quitting it, or closing its window, leaves running turns running, and opening it again
-// shows them. The server ends by itself once idle. Sessions, settings and credentials are the terminal's, in
+// Windows app stays in the tray until explicitly quit. Independently started servers keep their own lifetime.
+// Sessions, settings and credentials are the terminal's, in
 // ~/.freehand.
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, nativeImage, nativeTheme, screen } = require("electron");
+const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, shell, nativeImage, nativeTheme, screen } = require("electron");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -25,6 +25,7 @@ const SCRIPTS = "https://raw.githubusercontent.com/microsoft/FreeHand/main";
 const INSTALL = process.platform === "win32" ? ".\\install.ps1 (in the Windows Beta source folder)"
   : `curl -LsSf ${SCRIPTS}/install.sh | sh`;
 let win = null;
+let tray = null, quitting = false, ownedAddress = null;
 let unseenTurns = 0;
 let serviceBin = null, restarting = null, serviceStale = false;
 let address = null;                                   // the page's address, token included
@@ -112,6 +113,8 @@ function startServer(bin) {
         const url = new URL(server.url);
         if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || !url.searchParams.get("token"))
           throw new Error("The CLI returned an invalid local service address.");
+        // A recovery can rediscover our own server. Never claim a pre-existing CLI or older server.
+        if (server.reused === false) ownedAddress = url.href;
         resolve({ url: url.href, stale: server.stale === true });
       } catch {
         reject(new Error(err.trim() || `freehand web --background exited with status ${code}`));
@@ -125,7 +128,7 @@ function startServer(bin) {
 function keepServer(bin) {
   let misses = 0, checking = false;
   setInterval(async () => {
-    if (!address || !win || restarting || checking) return;
+    if (!address || !win || restarting || checking || quitting || app.isQuitting) return;
     checking = true;
     try {
       let replace = false;
@@ -138,7 +141,7 @@ function keepServer(bin) {
       } catch {
         misses += 1;
       }
-      if (win && (replace || misses >= 2)) {
+      if (win && !quitting && !app.isQuitting && (replace || misses >= 2)) {
         misses = 0;
         try {
           await restartService(false, bin);
@@ -240,6 +243,72 @@ async function smokeFrame(contents) {
   throw new Error(waiting ? `Still waiting for ${waiting}` : 'The desktop window stayed blank');
 }
 
+function showWindow() {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function installTray() {
+  try {
+    const ja = app.getLocale().startsWith("ja");
+    const icon = nativeImage.createFromPath(ICON);
+    if (icon.isEmpty()) return;
+    tray = new Tray(icon.resize({ width: 32, height: 32 }));
+    tray.setToolTip("Freehand JP");
+    tray.on("click", showWindow);
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: ja ? "Freehand JP を開く" : "Open Freehand JP", click: showWindow },
+      { type: "separator" },
+      { label: ja ? "終了" : "Quit", click: () => app.quit() },
+    ]));
+  } catch {
+    // If there is no way back from the notification area, let the window close normally.
+    tray?.destroy();
+    tray = null;
+  }
+}
+
+async function quitWindows() {
+  if (quitting) return;
+  quitting = true;
+  try {
+    // A renderer that has not loaded or stopped responding must not block Quit.
+    await Promise.race([
+      win.webContents.executeJavaScript("keepDraft(); saveDrafts(); window.freehandStorage?.flush()").catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, 3000)),
+    ]);
+    // Bind both requests to the same service even if recovery completes while the dialog is open.
+    const target = address;
+    if (target && target === ownedAddress) {
+      try {
+        await callService("/api/shutdown", {}, target);
+      } catch (error) {
+        if (error.status !== 409) throw error;
+        const ja = app.getLocale().startsWith("ja");
+        const answer = await dialog.showMessageBox({
+          type: "warning", title: "Freehand JP",
+          message: ja ? "実行中のタスクとターミナルを停止して終了しますか？"
+            : "Stop running tasks and terminals and quit?",
+          detail: ja ? "このサービスを使う他のウィンドウにも影響します。"
+            : "This also affects other windows using this service.",
+          buttons: ja ? ["キャンセル", "停止して終了"] : ["Cancel", "Stop and quit"], defaultId: 0, cancelId: 0,
+        });
+        if (answer.response !== 1) {
+          quitting = false;
+          return;
+        }
+        await callService("/api/shutdown", { stop_active: true }, target);
+      }
+    }
+  } catch {
+    // An unreachable service must not trap the user in the tray. Draft recovery and idle expiry still apply.
+  }
+  app.isQuitting = true;
+  app.quit();
+}
+
 function createWindow(url) {
   allowedOrigin = new URL(url).origin;
   const bounds = readState().bounds || {};
@@ -258,7 +327,14 @@ function createWindow(url) {
     require("./development").install(win.webContents.session,
       path.join(__dirname, "..", "src", "freehand", "web"), () => allowedOrigin);
   }
-  win.on("close", () => { if (!SMOKE && !win.isFullScreen()) remember({ bounds: win.getNormalBounds() }); });
+  if (process.platform === "win32" && !SMOKE) installTray();
+  win.on("close", (event) => {
+    if (!SMOKE && !win.isFullScreen()) remember({ bounds: win.getNormalBounds() });
+    if (tray && !app.isQuitting) {
+      event.preventDefault();
+      win.hide();
+    }
+  });
   win.on("focus", () => {
     notices.clear();
     unseenTurns = 0;
@@ -329,24 +405,24 @@ function createWindow(url) {
       if (url.origin === allowedOrigin) remember({ session: url.hash });
     }
   });
-  win.on("closed", () => { win = null; notices.close(); });
+  win.on("closed", () => {
+    tray?.destroy();
+    tray = null;
+    win = null;
+    notices.close();
+  });
 }
 
 ipcMain.handle("pick-folder", (event) => { assertTrusted(event); return pickFolder(); });
 ipcMain.handle("last-folder", (event) => { assertTrusted(event); return selectedFolder(); });
 ipcMain.on("folder", (event, folder) => { if (trusted(event)) rememberFolder(folder); });
 ipcMain.on("focus", (event) => {                     // a notification of the page was clicked
-  if (!trusted(event) || !win) return;
-  if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
+  if (trusted(event)) showWindow();
 });
 // A turn ended out of sight, with notifications on: Freehand's own card (notice.js), which needs no signature.
 const notices = createNotices({ BrowserWindow, screen, platform: process.platform, onOpen(id) {
   if (!win) return;
-  if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
+  showWindow();
   if (id) tell("session", id);
 } });
 ipcMain.on("notify", (event, title, body, id, look) => {
@@ -380,8 +456,13 @@ if (SMOKE) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.on("before-quit", () => { app.isQuitting = true; });   // the server and its running turns carry on
+  app.on("second-instance", showWindow);
+  app.on("before-quit", (event) => {
+    if (tray && !app.isQuitting) {
+      event.preventDefault();
+      void quitWindows();
+    } else app.isQuitting = true;
+  });
   app.on("window-all-closed", () => app.quit());
   app.whenReady().then(async () => {
     if (app.dock && !app.isPackaged) app.dock.setIcon(DOCK_ICON);   // run from source, the Dock would show Electron's
@@ -404,7 +485,11 @@ async function callService(route, body, url = address) {
     headers: { Authorization: `Bearer ${base.searchParams.get("token")}`, "Content-Type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(10000) });
   const data = await result.json();
-  if (!result.ok) throw new Error(data.error || "The local service refused this operation.");
+  if (!result.ok) {
+    const error = new Error(data.error || "The local service refused this operation.");
+    error.status = result.status;
+    throw error;
+  }
   return data;
 }
 async function replayRecovery() {

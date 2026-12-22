@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   checks:
+    if: github.repository == 'microsoft/FreeHand'
     uses: ./.github/workflows/ci.yml
 
   pypi:

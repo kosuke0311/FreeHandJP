@@ -1,4 +1,35 @@
-# Releasing Freehand
+# Freehand JP の Windows 版を配布する
+
+1. [フォークの変更履歴](../CHANGELOG-FORK.md) を確認し、`main` の対象コミットで CI と
+   [Windows desktop](../.github/workflows/windows-desktop.yml) の結果を確認する。
+2. 下記の PowerShell で対象の実行 ID とタグを指定する。タグの末尾は本家のバージョンごとのフォーク連番。
+   未使用の作業フォルダーに `notes.md` を作成し、変更点、Git for Windows の要件、未署名であること、手動更新手順を記載する。
+   各コマンドが失敗したら止める。
+
+```powershell
+$repo = 'kosuke0311/FreeHandJP'
+$tag = 'jp-v0.1.6.1'
+$run = Read-Host 'Windows desktop run ID'
+$build = gh run view $run -R $repo --json headSha,headBranch,workflowName,conclusion,event | ConvertFrom-Json
+if ($build.workflowName -ne 'Windows desktop' -or $build.conclusion -ne 'success' -or
+    $build.headBranch -ne 'main' -or $build.event -ne 'push') { throw 'Check the selected run' }
+gh run download $run -R $repo -n Freehand-Windows-x64 -D $tag
+$files = @(Get-ChildItem "$tag/*-windows-x64-setup.exe" -File)
+if ($files.Count -ne 1) { throw 'Expected one installer' }
+$exe = $files[0]
+$sum = $exe.FullName + '.sha256'
+"$((Get-FileHash $exe.FullName -Algorithm SHA256).Hash)  $($exe.Name)" | Set-Content $sum -Encoding ascii
+gh release create $tag -R $repo --draft --prerelease --target $build.headSha `
+    --title "Freehand JP $tag" --notes-file notes.md $exe.FullName $sum
+gh release view $tag -R $repo --json isDraft,targetCommitish,assets
+```
+
+3. 下書きの SHA とファイル名・チェックサムを確認する。公開には別途判断が必要。通常の push では公開されない。
+
+## Upstream Freehand
+
+The remaining instructions describe Microsoft Freehand. The fork skips the upstream PyPI and macOS/Linux
+publishers and nightly live-provider tests. Its Windows installer uses the workflow above.
 
 ## Required checks
 
