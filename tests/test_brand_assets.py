@@ -88,7 +88,15 @@ def test_readme_references_both_updated_headers_with_a_shared_cache_version():
 
 
 def test_readme_shows_the_benchmark_chart_after_the_title():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
     chart = "docs/assets/readme-header-benchmarks.png"
-    assert readme.index("\n# Freehand\n") < readme.index(chart) < readme.index("\n## The idea\n")
+    for name, heading in (("README.md", "考え方"), ("README.en.md", "The idea")):
+        readme = (ROOT / name).read_text(encoding="utf-8")
+        assert readme.index("\n# Freehand\n") < readme.index(chart) < readme.index(f"\n## {heading}\n")
     assert (ROOT / chart).is_file()
+
+
+def test_repository_readme_defaults_to_japanese_and_links_to_english():
+    japanese = (ROOT / "README.md").read_text(encoding="utf-8")
+    english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+    assert "<b>日本語</b>" in japanese and "[English](README.en.md)" in japanese
+    assert "<b>English</b>" in english and "[日本語](README.md)" in english

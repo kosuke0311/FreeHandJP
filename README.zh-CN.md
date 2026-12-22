@@ -1,4 +1,4 @@
-> **Freehand JP** · Microsoft Freehand 的非官方分支 · [Windows x64](desktop/README.md#windows-x64) · [日本語](README.ja.md)
+> **Freehand JP** · Microsoft Freehand 的非官方分支 · [Windows x64](desktop/README.md#windows-x64) · [日本語](README.md)
 
 <p align="center">
   <picture>
@@ -15,7 +15,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A78FF?style=for-the-badge&labelColor=0B0B0C"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a></p>
+<p align="center"><a href="README.en.md">English</a> · <b>简体中文</b> · <a href="README.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a></p>
 <p align="center"><sub>本文为译文；如与英文版 README 不一致，以英文版为准。</sub></p>
 
 # Freehand
@@ -290,7 +290,7 @@ Freehand 属于微软研究院的 **AgentOpt** 系列。每个项目处理智能
 
 ## 商标
 
-商标声明以[英文版](README.md#trademarks)为准。Freehand 与 OpenAI、Anthropic、Google 无关联，也未获其背书；文中提及
+商标声明以[英文版](README.en.md#trademarks)为准。Freehand 与 OpenAI、Anthropic、Google 无关联，也未获其背书；文中提及
 ChatGPT、Codex、Claude、Claude Code、Gemini 和 Gemini CLI 仅用于说明兼容性。
 
 ## 许可证
